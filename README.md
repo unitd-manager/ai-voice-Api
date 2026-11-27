@@ -67,3 +67,6 @@ Usage events lost under concurrency; webhook double-processing on concurrent red
 - Idempotency-Key replay and API metering need Redis and fail open when it is down.
 - Customer/order/appointment/lead/ticket tools call **your** HTTPS endpoints (configured per org, SSRF-checked); there is no built-in CRM.
 - Only Slack is implemented as a named integration; other providers are intentionally absent.
+
+## CRM, Google Calendar, missed-call text-back
+See [docs/CRM_CALENDAR_MISSED_CALL.md](docs/CRM_CALENDAR_MISSED_CALL.md).

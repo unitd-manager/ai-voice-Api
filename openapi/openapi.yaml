@@ -480,6 +480,37 @@ paths:
           description: "Success: { success: true, data, meta }"
         "400":
           $ref: "#/components/responses/Error"
+  /integrations/google/callback:
+    get:
+      tags:
+        - integrations
+      summary: GET /integrations/google/callback
+      operationId: get__integrations_google_callback
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 2048
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 4096
+        - name: error
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
   /orgs:
     get:
       tags:
@@ -1596,6 +1627,441 @@ paths:
           $ref: "#/components/responses/Error"
         "404":
           $ref: "#/components/responses/Error"
+  /orgs/{orgId}/calendar/appointments:
+    get:
+      tags:
+        - calendar
+      summary: GET /orgs/{orgId}/calendar/appointments
+      operationId: get__orgs_orgId_calendar_appointments
+      description: Requires permission `crm:read` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 25
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 40
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - CONFIRMED
+              - CANCELED
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - calendar
+      summary: POST /orgs/{orgId}/calendar/appointments
+      operationId: post__orgs_orgId_calendar_appointments
+      description: Requires permission `crm:write` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                start:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                phone:
+                  type: string
+                email:
+                  type: string
+                  maxLength: 254
+                  format: email
+                  pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+                notes:
+                  type: string
+                  maxLength: 1000
+                durationMinutes:
+                  type: integer
+                  minimum: 10
+                  maximum: 480
+              required:
+                - start
+                - name
+              additionalProperties: false
+      responses:
+        "201":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /orgs/{orgId}/calendar/appointments/{id}:
+    delete:
+      tags:
+        - calendar
+      summary: DELETE /orgs/{orgId}/calendar/appointments/{id}
+      operationId: delete__orgs_orgId_calendar_appointments_id
+      description: Requires permission `crm:write` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /orgs/{orgId}/calendar/availability:
+    get:
+      tags:
+        - calendar
+      summary: GET /orgs/{orgId}/calendar/availability
+      operationId: get__orgs_orgId_calendar_availability
+      description: Requires permission `crm:read` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^\d{4}-\d{2}-\d{2}$
+        - name: durationMinutes
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 10
+            maximum: 480
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /orgs/{orgId}/calendar/connect:
+    post:
+      tags:
+        - calendar
+      summary: POST /orgs/{orgId}/calendar/connect
+      operationId: post__orgs_orgId_calendar_connect
+      description: Requires permission `integrations:manage` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /orgs/{orgId}/calendar/connection:
+    delete:
+      tags:
+        - calendar
+      summary: DELETE /orgs/{orgId}/calendar/connection
+      operationId: delete__orgs_orgId_calendar_connection
+      description: Requires permission `integrations:manage` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /orgs/{orgId}/calendar/settings:
+    put:
+      tags:
+        - calendar
+      summary: PUT /orgs/{orgId}/calendar/settings
+      operationId: put__orgs_orgId_calendar_settings
+      description: Requires permission `integrations:manage` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                calendarId:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                timezone:
+                  type: string
+                  maxLength: 64
+                slotMinutes:
+                  type: integer
+                  minimum: 10
+                  maximum: 240
+                bufferMinutes:
+                  type: integer
+                  minimum: 0
+                  maximum: 120
+                minNoticeMinutes:
+                  type: integer
+                  minimum: 0
+                  maximum: 10080
+                maxDaysAhead:
+                  type: integer
+                  minimum: 1
+                  maximum: 365
+                workingHours:
+                  type: object
+                  properties:
+                    sun:
+                      default: []
+                      maxItems: 4
+                      type: array
+                      items:
+                        type: array
+                        prefixItems:
+                          - type: string
+                            pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                          - type: string
+                            pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                        items: false
+                        minItems: 2
+                        maxItems: 2
+                    mon:
+                      default: []
+                      maxItems: 4
+                      type: array
+                      items:
+                        type: array
+                        prefixItems:
+                          - type: string
+                            pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                          - type: string
+                            pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                        items: false
+                        minItems: 2
+                        maxItems: 2
+                    tue:
+                      default: []
+                      maxItems: 4
+                      type: array
+                      items:
+                        type: array
+                        prefixItems:
+                          - type: string
+                            pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                          - type: string
+                            pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                        items: false
+                        minItems: 2
+                        maxItems: 2
+                    wed:
+                      default: []
+                      maxItems: 4
+                      type: array
+                      items:
+                        type: array
+                        prefixItems:
+                          - type: string
+                            pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                          - type: string
+                            pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                        items: false
+                        minItems: 2
+                        maxItems: 2
+                    thu:
+                      default: []
+                      maxItems: 4
+                      type: array
+                      items:
+                        type: array
+                        prefixItems:
+                          - type: string
+                            pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                          - type: string
+                            pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                        items: false
+                        minItems: 2
+                        maxItems: 2
+                    fri:
+                      default: []
+                      maxItems: 4
+                      type: array
+                      items:
+                        type: array
+                        prefixItems:
+                          - type: string
+                            pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                          - type: string
+                            pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                        items: false
+                        minItems: 2
+                        maxItems: 2
+                    sat:
+                      default: []
+                      maxItems: 4
+                      type: array
+                      items:
+                        type: array
+                        prefixItems:
+                          - type: string
+                            pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                          - type: string
+                            pattern: ^([01]\d|2[0-3]):[0-5]\d$
+                        items: false
+                        minItems: 2
+                        maxItems: 2
+                  additionalProperties: false
+              additionalProperties: false
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /orgs/{orgId}/calendar/status:
+    get:
+      tags:
+        - calendar
+      summary: GET /orgs/{orgId}/calendar/status
+      operationId: get__orgs_orgId_calendar_status
+      description: Requires permission `integrations:manage` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
   /orgs/{orgId}/calls:
     get:
       tags:
@@ -1842,6 +2308,425 @@ paths:
       summary: GET /orgs/{orgId}/credits/transactions
       operationId: get__orgs_orgId_credits_transactions
       description: Requires permission `billing:read` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /orgs/{orgId}/crm/contacts:
+    get:
+      tags:
+        - crm
+      summary: GET /orgs/{orgId}/crm/contacts
+      operationId: get__orgs_orgId_crm_contacts
+      description: Requires permission `crm:read` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 25
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 40
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /orgs/{orgId}/crm/contacts/{id}:
+    get:
+      tags:
+        - crm
+      summary: GET /orgs/{orgId}/crm/contacts/{id}
+      operationId: get__orgs_orgId_crm_contacts_id
+      description: Requires permission `crm:read` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+    patch:
+      tags:
+        - crm
+      summary: PATCH /orgs/{orgId}/crm/contacts/{id}
+      operationId: patch__orgs_orgId_crm_contacts_id
+      description: Requires permission `crm:write` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                email:
+                  type: string
+                  maxLength: 254
+                  format: email
+                  pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+                notes:
+                  type: string
+                  maxLength: 5000
+              additionalProperties: false
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /orgs/{orgId}/crm/leads:
+    get:
+      tags:
+        - crm
+      summary: GET /orgs/{orgId}/crm/leads
+      operationId: get__orgs_orgId_crm_leads
+      description: Requires permission `crm:read` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 25
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 40
+        - name: stage
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - NEW
+              - CONTACTED
+              - QUALIFIED
+              - APPOINTMENT_BOOKED
+              - WON
+              - LOST
+        - name: temperature
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - HOT
+              - WARM
+              - COLD
+              - UNKNOWN
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - crm
+      summary: POST /orgs/{orgId}/crm/leads
+      operationId: post__orgs_orgId_crm_leads
+      description: Requires permission `crm:write` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 120
+                phone:
+                  type: string
+                email:
+                  type: string
+                  maxLength: 254
+                  format: email
+                  pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+                notes:
+                  type: string
+                  maxLength: 1000
+                source:
+                  type: string
+                  maxLength: 40
+              additionalProperties: false
+      responses:
+        "201":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /orgs/{orgId}/crm/leads/{id}:
+    get:
+      tags:
+        - crm
+      summary: GET /orgs/{orgId}/crm/leads/{id}
+      operationId: get__orgs_orgId_crm_leads_id
+      description: Requires permission `crm:read` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+    patch:
+      tags:
+        - crm
+      summary: PATCH /orgs/{orgId}/crm/leads/{id}
+      operationId: patch__orgs_orgId_crm_leads_id
+      description: Requires permission `crm:write` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                stage:
+                  type: string
+                  enum:
+                    - NEW
+                    - CONTACTED
+                    - QUALIFIED
+                    - APPOINTMENT_BOOKED
+                    - WON
+                    - LOST
+                temperature:
+                  type: string
+                  enum:
+                    - HOT
+                    - WARM
+                    - COLD
+                    - UNKNOWN
+                assignedToId:
+                  anyOf:
+                    - type: string
+                      maxLength: 40
+                    - type: "null"
+                closedReason:
+                  anyOf:
+                    - type: string
+                      maxLength: 300
+                    - type: "null"
+              additionalProperties: false
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /orgs/{orgId}/crm/leads/{id}/notes:
+    post:
+      tags:
+        - crm
+      summary: POST /orgs/{orgId}/crm/leads/{id}/notes
+      operationId: post__orgs_orgId_crm_leads_id_notes
+      description: Requires permission `crm:write` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+              required:
+                - text
+              additionalProperties: false
+      responses:
+        "201":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /orgs/{orgId}/crm/pipeline:
+    get:
+      tags:
+        - crm
+      summary: GET /orgs/{orgId}/crm/pipeline
+      operationId: get__orgs_orgId_crm_pipeline
+      description: Requires permission `crm:read` in the organization.
       security:
         - bearerAuth: []
         - apiKey: []
@@ -2491,6 +3376,193 @@ paths:
           $ref: "#/components/responses/Error"
         "404":
           $ref: "#/components/responses/Error"
+  /orgs/{orgId}/missed-call/follow-ups:
+    get:
+      tags:
+        - missed-call
+      summary: GET /orgs/{orgId}/missed-call/follow-ups
+      operationId: get__orgs_orgId_missed_call_follow_ups
+      description: Requires permission `crm:read` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 25
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 40
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - PENDING
+              - SENT
+              - FAILED
+              - SKIPPED
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /orgs/{orgId}/missed-call/settings:
+    get:
+      tags:
+        - missed-call
+      summary: GET /orgs/{orgId}/missed-call/settings
+      operationId: get__orgs_orgId_missed_call_settings
+      description: Requires permission `integrations:manage` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+    put:
+      tags:
+        - missed-call
+      summary: PUT /orgs/{orgId}/missed-call/settings
+      operationId: put__orgs_orgId_missed_call_settings
+      description: Requires permission `integrations:manage` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled:
+                  type: boolean
+                channels:
+                  minItems: 1
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - email
+                bookingUrl:
+                  type: string
+                  maxLength: 500
+                  format: uri
+                subject:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                message:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                includeOutbound:
+                  type: boolean
+                cooldownMinutes:
+                  type: integer
+                  minimum: 0
+                  maximum: 10080
+                minDropSeconds:
+                  type: integer
+                  minimum: 1
+                  maximum: 120
+                teamAlert:
+                  type: boolean
+              additionalProperties: false
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /orgs/{orgId}/missed-call/test:
+    post:
+      tags:
+        - missed-call
+      summary: POST /orgs/{orgId}/missed-call/test
+      operationId: post__orgs_orgId_missed_call_test
+      description: Requires permission `integrations:manage` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                to:
+                  type: string
+                  maxLength: 254
+                  format: email
+                  pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+              required:
+                - to
+              additionalProperties: false
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
   /orgs/{orgId}/notifications:
     get:
       tags:
@@ -2839,28 +3911,37 @@ paths:
                   minLength: 1
                   maxLength: 500
                 config:
-                  type: object
-                  properties:
-                    url:
-                      type: string
-                      maxLength: 500
-                      format: uri
-                    headers:
-                      type: object
-                      propertyNames:
-                        type: string
-                      additionalProperties:
-                        type: string
-                        maxLength: 500
-                    allowedHosts:
-                      maxItems: 10
-                      type: array
-                      items:
-                        type: string
-                        maxLength: 253
-                  required:
-                    - url
-                  additionalProperties: false
+                  anyOf:
+                    - type: object
+                      properties:
+                        url:
+                          type: string
+                          maxLength: 500
+                          format: uri
+                        headers:
+                          type: object
+                          propertyNames:
+                            type: string
+                          additionalProperties:
+                            type: string
+                            maxLength: 500
+                        allowedHosts:
+                          maxItems: 10
+                          type: array
+                          items:
+                            type: string
+                            maxLength: 253
+                      required:
+                        - url
+                      additionalProperties: false
+                    - type: object
+                      properties:
+                        builtin:
+                          type: boolean
+                          const: true
+                      required:
+                        - builtin
+                      additionalProperties: false
                 enabled:
                   default: true
                   type: boolean
@@ -2897,6 +3978,79 @@ paths:
           schema:
             type: string
         - name: toolId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+  /orgs/{orgId}/tools/{toolId}/agents/{agentId}:
+    post:
+      tags:
+        - tools
+      summary: POST /orgs/{orgId}/tools/{toolId}/agents/{agentId}
+      operationId: post__orgs_orgId_tools_toolId_agents_agentId
+      description: Requires permission `tools:write` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: toolId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: "Success: { success: true, data, meta }"
+        "400":
+          $ref: "#/components/responses/Error"
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+    delete:
+      tags:
+        - tools
+      summary: DELETE /orgs/{orgId}/tools/{toolId}/agents/{agentId}
+      operationId: delete__orgs_orgId_tools_toolId_agents_agentId
+      description: Requires permission `tools:write` in the organization.
+      security:
+        - bearerAuth: []
+        - apiKey: []
+      parameters:
+        - name: orgId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: toolId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: agentId
           in: path
           required: true
           schema:

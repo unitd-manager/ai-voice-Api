@@ -5,6 +5,7 @@ import { TOOL_KINDS, toolResultSchema } from './tool-kinds.js';
 import { decryptJson } from '../../core/security/encryption.js';
 import { recordUsage } from '../../saas-platform/usage-metering/usage.service.js';
 import { redactPII } from '../guardrails/guardrails.js';
+import { BUILTIN_KINDS, runBuiltin } from './builtin-tools.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -23,6 +24,19 @@ export async function executeTool({ orgId, agentId, toolName, rawArgs, callId = 
 
   const parsed = kind.args.safeParse(rawArgs);
   if (!parsed.success) { await log('DENIED', { args: redactObj(rawArgs), error: 'invalid_arguments' }); throw AppError.badRequest('Invalid tool arguments', parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }))); }
+
+  if (tool.config?.builtin) { // served by this platform (CRM / Google Calendar), no outbound HTTP
+    if (!BUILTIN_KINDS.includes(tool.kind)) throw new AppError(500, 'TOOL_MISCONFIGURED', 'Tool kind has no built-in implementation');
+    const t0 = Date.now();
+    try {
+      const result = await runBuiltin(tool.kind, { orgId, callId, args: parsed.data });
+      await log('SUCCESS', { args: redactObj(parsed.data), result: redactObj(result), durationMs: Date.now() - t0 });
+      return result;
+    } catch (e) {
+      await log('FAILED', { args: redactObj(parsed.data), error: String(e?.message).slice(0, 200), durationMs: Date.now() - t0 });
+      throw new AppError(502, 'TOOL_FAILED', 'Tool execution failed');
+    }
+  }
 
   const { url, headersEnc, allowedHosts } = tool.config ?? {};
   const headers = headersEnc ? decryptJson(headersEnc) : {};

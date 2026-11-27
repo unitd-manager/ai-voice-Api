@@ -2,7 +2,7 @@ import { Queue } from 'bullmq';
 import { getRedis } from '../../core/database/redis.js';
 import { logger } from '../../core/logging/logger.js';
 
-export const QUEUES = { postCall: 'post-call', ingestion: 'document-ingestion', outgoingWebhooks: 'outgoing-webhooks', notifications: 'notifications', reconcile: 'billing-reconcile', inbox: 'webhook-inbox', recording: 'recording-download' };
+export const QUEUES = { postCall: 'post-call', ingestion: 'document-ingestion', outgoingWebhooks: 'outgoing-webhooks', notifications: 'notifications', reconcile: 'billing-reconcile', inbox: 'webhook-inbox', recording: 'recording-download', missedCall: 'missed-call' };
 export const DEFAULT_JOB_OPTS = { attempts: 5, backoff: { type: 'exponential', delay: 2000 }, removeOnComplete: { age: 86400, count: 1000 }, removeOnFail: { age: 7 * 86400 } };
 
 const queues = new Map();

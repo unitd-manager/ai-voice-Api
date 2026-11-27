@@ -22,10 +22,11 @@ async function limitFor(orgId) {
 export async function apiMeter(req, _res, next) {
   try {
     if (/\/(billing|credits)$/.test(req.baseUrl)) return next(); // billing must stay reachable even over quota
-    const redis = getRedis();
+      const redis = getRedis();
     const key = monthKey(req.org.id);
-    const n = Number(await redis.incr(key));
-    if (n === 1) await redis.expire(key, 40 * 86400);
+    const quick = (p) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('redis timeout')), 500))]);
+    const n = Number(await quick(redis.incr(key)));
+    if (n === 1) await quick(redis.expire(key, 40 * 86400));
     const limit = await limitFor(req.org.id);
     if (limit !== -1 && n > limit) return next(new AppError(429, 'API_QUOTA_EXCEEDED', 'Monthly API request limit reached'));
   } catch (err) { logger.warn({ err: err.message }, 'api meter failed open'); }

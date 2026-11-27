@@ -88,6 +88,30 @@ enum ReservationStatus {
   RELEASED
   EXPIRED
 }
+enum LeadStage {
+  NEW
+  CONTACTED
+  QUALIFIED
+  APPOINTMENT_BOOKED
+  WON
+  LOST
+}
+enum LeadTemperature {
+  HOT
+  WARM
+  COLD
+  UNKNOWN
+}
+enum AppointmentStatus {
+  CONFIRMED
+  CANCELED
+}
+enum FollowUpStatus {
+  PENDING
+  SENT
+  FAILED
+  SKIPPED
+}
 enum DeliveryStatus {
   PENDING
   SUCCEEDED
@@ -142,6 +166,10 @@ model Organization {
   notifications Notification[]
   auditLogs   AuditLog[]
   memories    ConversationMemory[]
+  contacts    Contact[]
+  leads       Lead[]
+  appointments Appointment[]
+  missedCallFollowUps MissedCallFollowUp[]
 }
 
 model Membership {
@@ -277,6 +305,7 @@ model Call {
   durationSeconds Int?
   providerCostMinor Int?
   endReason  String?
+  contactId  String?
   summary    String? @db.Text
   analysis   Json?
   createdAt  DateTime @default(now())
@@ -286,6 +315,9 @@ model Call {
   transcript TranscriptSegment[]
   recording Recording?
   toolExecutions ToolExecution[]
+  contact Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  missedFollowUps MissedCallFollowUp[]
+  @@index([contactId])
   @@index([orgId, createdAt])
   @@index([orgId, status])
   @@index([agentId])
@@ -654,4 +686,115 @@ model ConversationMemory {
   org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   @@unique([orgId, agentId, contactHash])
   @@index([expiresAt])
+}
+
+// ---- Built-in CRM / lead pipeline ----
+model Contact {
+  id        String   @id @default(cuid())
+  orgId     String
+  phone     String?  @db.VarChar(20)
+  email     String?  @db.VarChar(254)
+  name      String?  @db.VarChar(120)
+  notes     String?  @db.Text
+  lastCallAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  calls Call[]
+  leads Lead[]
+  appointments Appointment[]
+  followUps MissedCallFollowUp[]
+  @@unique([orgId, phone])
+  @@index([orgId, email])
+  @@index([orgId, lastCallAt])
+}
+model Lead {
+  id        String   @id @default(cuid())
+  orgId     String
+  contactId String
+  stage     LeadStage @default(NEW)
+  temperature LeadTemperature @default(UNKNOWN)
+  intent    String?  @db.VarChar(300)
+  summary   String?  @db.Text
+  source    String   @default("voice_agent") @db.VarChar(40)
+  assignedToId String?
+  lastCallId String?
+  closedReason String? @db.VarChar(300)
+  lastActivityAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  contact Contact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  activities LeadActivity[]
+  appointments Appointment[]
+  @@index([orgId, stage])
+  @@index([orgId, contactId])
+  @@index([orgId, lastActivityAt])
+}
+model LeadActivity {
+  id        String   @id @default(cuid())
+  orgId     String
+  leadId    String
+  type      String   @db.VarChar(40)
+  callId    String?
+  actorId   String?
+  data      Json?
+  createdAt DateTime @default(now())
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  @@index([leadId, createdAt])
+  @@index([orgId, callId])
+}
+
+// ---- Google Calendar appointments ----
+model Appointment {
+  id        String   @id @default(cuid())
+  orgId     String
+  contactId String?
+  leadId    String?
+  callId    String?
+  provider  String   @default("google_calendar") @db.VarChar(40)
+  calendarId String  @db.VarChar(200)
+  externalEventId String? @db.VarChar(200)
+  // Unique per (org, calendar, start): the database rejects a second booking of the same slot. Set to NULL when canceled.
+  slotKey   String?  @db.VarChar(120)
+  startAt   DateTime
+  endAt     DateTime
+  status    AppointmentStatus @default(CONFIRMED)
+  name      String   @db.VarChar(120)
+  phone     String?  @db.VarChar(20)
+  email     String?  @db.VarChar(254)
+  notes     String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  contact Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  lead Lead? @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  @@unique([orgId, slotKey])
+  @@index([orgId, startAt])
+  @@index([orgId, status])
+}
+
+// ---- Missed-call text-back (email now; other channels plug in later) ----
+model MissedCallFollowUp {
+  id        String   @id @default(cuid())
+  orgId     String
+  callId    String
+  contactId String?
+  channel   String   @db.VarChar(20)
+  recipient String?  @db.VarChar(254)
+  status    FollowUpStatus @default(PENDING)
+  reason    String?  @db.VarChar(120)
+  subject   String?  @db.VarChar(300)
+  body      String?  @db.Text
+  bookingUrl String? @db.VarChar(500)
+  attempts  Int      @default(0)
+  sentAt    DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  call Call @relation(fields: [callId], references: [id], onDelete: Cascade)
+  contact Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  @@unique([callId, channel])
+  @@index([orgId, createdAt])
+  @@index([contactId, status, createdAt])
 }

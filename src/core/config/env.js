@@ -34,6 +34,10 @@ const schema = z.object({
   S3_ACCESS_KEY_ID: z.string().optional(),
   S3_SECRET_ACCESS_KEY: z.string().optional(),
   SMTP_URL: z.string().optional(),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  GOOGLE_REDIRECT_URI: z.string().url().optional(), // default: APP_URL/api/v1/integrations/google/callback
+  FRONTEND_URL: z.string().url().optional(), // where the browser returns after OAuth; default: first CORS origin
   ENCRYPTION_KEY: z.string().min(32).optional(),
   ADMIN_BOOTSTRAP_EMAIL: z.string().email().optional(),
   STORAGE_LOCAL_DIR: z.string().default('.storage'),

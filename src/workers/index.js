@@ -8,6 +8,7 @@ import { analyzeCall } from '../ai-platform/post-call-intelligence/analysis.serv
 import { deliver, emitEvent } from '../platform-services/webhooks/outgoing/outgoing.service.js';
 import { reprocessPendingInbox, dailyMaintenance } from './maintenance.js';
 import { fetchAndStoreRecording } from '../ai-platform/recording/recording.service.js';
+import { processMissedCall } from '../saas-platform/missed-call/missed-call.service.js';
 import { dispatchIntegrations } from '../saas-platform/integrations/integrations.service.js';
 
 const connection = getRedis();
@@ -20,6 +21,7 @@ export const workers = [
   mk(QUEUES.ingestion, (j) => processDocument(j.data.documentId, j.id)),
   mk(QUEUES.postCall, async (j) => { const a = await analyzeCall(j.data.callId); const c = await prisma.call.findUnique({ where: { id: j.data.callId }, select: { orgId: true } }); if (c) { const type = a ? 'call.analyzed' : 'call.completed'; await emitEvent(c.orgId, type, { callId: j.data.callId, analysis: a }); await dispatchIntegrations(c.orgId, type, { callId: j.data.callId, analysis: a }); } }),
   mk(QUEUES.outgoingWebhooks, (j) => deliver(j.data.deliveryId), 10),
+  mk(QUEUES.missedCall, (j) => processMissedCall(j.data.callId), 5),
   mk(QUEUES.recording, (j) => fetchAndStoreRecording(j.data.callId, j.data.url), 3),
   mk(QUEUES.reconcile, async (j) => (j.name === 'daily' ? dailyMaintenance() : reprocessPendingInbox()), 1),
 ];

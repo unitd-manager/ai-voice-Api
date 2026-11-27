@@ -16,6 +16,6 @@ describe('OpenAPI', () => {
     expect(doc.paths['/auth/login'].post.security).toEqual([]);
     expect(doc.paths['/orgs/{orgId}/billing/portal'].post.description).toMatch(/billing:manage/);
     expect(doc.paths['/orgs/{orgId}/knowledge-bases/{kbId}/documents'].post.requestBody.content['multipart/form-data']).toBeTruthy();
-    for (const { p, op } of ops) if (!p.startsWith('/auth') && p !== '/plans' && !p.startsWith('/webhooks')) expect(op.security.length, p).toBe(2);
+    for (const { p, op } of ops) if (!p.startsWith('/auth') && p !== '/plans' && !p.startsWith('/webhooks') && !p.startsWith('/integrations/google')) expect(op.security.length, p).toBe(2);
   });
 });

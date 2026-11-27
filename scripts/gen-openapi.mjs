@@ -7,7 +7,7 @@ import { writeFileSync } from 'node:fs';
 export async function buildOpenApi() {
   const { MOUNTS } = await import('../src/routes/index.js');
   const paths = {};
-  const PUBLIC = [/^\/auth\//, /^\/plans$/, /^\/webhooks\//];
+  const PUBLIC = [/^\/auth\//, /^\/plans$/, /^\/webhooks\//, /^\/integrations\/google\//];
   const schemaOf = (s) => { try { const j = z.toJSONSchema(s, { io: 'input', unrepresentable: 'any' }); delete j.$schema; return j; } catch { return { type: 'object' }; } };
   for (const [prefix, router] of MOUNTS) {
     for (const layer of router.stack.filter((l) => l.route)) {

@@ -6,6 +6,8 @@ import { recordUsage, recordGauge } from '../../saas-platform/usage-metering/usa
 import { reserve, settleReservation } from '../../saas-platform/usage-metering/reservations.service.js';
 import { checkUsageAlerts } from '../../saas-platform/usage-metering/alerts.service.js';
 import { resolveCall } from '../telephony/inbound.service.js';
+import { attachCall, safeCrm } from '../../saas-platform/crm/crm.service.js';
+import { maybeEnqueueMissedCall } from '../../saas-platform/missed-call/missed-call.service.js';
 import { enqueue, QUEUES } from '../../platform-services/background-jobs/queues.js';
 
 const TERMINAL = ['COMPLETED', 'FAILED', 'NO_ANSWER', 'BUSY', 'CANCELED'];
@@ -54,10 +56,11 @@ export const callsService = {
     const call = await resolveCall(evt); // finds the call, or creates it for inbound calls to our numbers
     if (!call) return; // unknown call: stays in the webhook inbox for reconciliation
     const d = evt.data ?? {};
+    await safeCrm('attach-call', () => attachCall(call)); // every caller gets a customer record, even if the call goes nowhere
     await prisma.callEvent.create({ data: { callId: call.id, type: evt.type, payload: { status: evt.status, endedReason: d.endedReason } } });
     if (TERMINAL.includes(call.status)) return; // never regress a finished call
     if (evt.status === 'IN_PROGRESS' && call.status !== 'IN_PROGRESS') await prisma.call.update({ where: { id: call.id }, data: { status: 'IN_PROGRESS', startedAt: d.startedAt ? new Date(d.startedAt) : new Date() } });
-    else if (evt.status && evt.status !== 'COMPLETED') await prisma.call.update({ where: { id: call.id }, data: { status: evt.status } });
+    else if (evt.status && evt.status !== 'COMPLETED') { await prisma.call.update({ where: { id: call.id }, data: { status: evt.status } }); if (['NO_ANSWER', 'BUSY', 'FAILED', 'CANCELED'].includes(evt.status)) await maybeEnqueueMissedCall(call, { status: evt.status, endReason: d.endedReason, durationSeconds: 0, customerSpoke: false }).catch(() => {}); }
     if (evt.type === 'end-of-call-report' || evt.status === 'COMPLETED') await callsService.finalize(call, d);
   },
 
@@ -78,5 +81,7 @@ export const callsService = {
     await checkUsageAlerts(call.orgId).catch(() => {}); // alerting must never fail billing
     if (d.recordingUrl) await enqueue(QUEUES.recording, { callId: call.id, url: d.recordingUrl }, { jobId: `rec-${call.id}` });
     await enqueue(QUEUES.postCall, { callId: call.id }, { jobId: `postcall-${call.id}` });
+    const customerSpoke = Array.isArray(d.transcript) && d.transcript.some((m) => m.role === 'user' && String(m.message ?? m.content ?? '').trim());
+    await maybeEnqueueMissedCall(call, { status: 'COMPLETED', endReason: d.endedReason, durationSeconds: seconds, customerSpoke }).catch(() => {}); // missed-call text-back (email)
   },
 };

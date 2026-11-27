@@ -7,7 +7,7 @@ export const TOOL_KINDS = {
   customer_lookup: { method: 'GET', idempotent: true, args: z.object({ phone: phone.optional(), email: z.string().email().optional() }).strict().refine((a) => a.phone || a.email, 'phone or email required') },
   order_lookup: { method: 'GET', idempotent: true, args: z.object({ orderId: z.string().regex(/^[\w-]{1,64}$/) }).strict() },
   appointment_availability: { method: 'GET', idempotent: true, args: z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), serviceId: z.string().max(64).optional() }).strict() },
-  appointment_book: { method: 'POST', idempotent: false, args: z.object({ start: iso, name: z.string().min(1).max(100), phone, serviceId: z.string().max(64).optional() }).strict() },
+  appointment_book: { method: 'POST', idempotent: false, args: z.object({ start: iso, name: z.string().min(1).max(100), phone, email: z.string().email().optional(), notes: z.string().max(1000).optional(), serviceId: z.string().max(64).optional() }).strict() },
   lead_create: { method: 'POST', idempotent: false, args: z.object({ name: z.string().min(1).max(100), phone: phone.optional(), email: z.string().email().optional(), notes: z.string().max(1000).optional() }).strict() },
   ticket_create: { method: 'POST', idempotent: false, args: z.object({ subject: z.string().min(1).max(200), description: z.string().max(4000), priority: z.enum(['low', 'normal', 'high']).default('normal') }).strict() },
 };
@@ -21,7 +21,7 @@ export const TOOL_JSON_SCHEMAS = {
   customer_lookup: { type: 'object', properties: { phone: P, email: { type: 'string' } }, additionalProperties: false },
   order_lookup: { type: 'object', properties: { orderId: { type: 'string' } }, required: ['orderId'], additionalProperties: false },
   appointment_availability: { type: 'object', properties: { date: { type: 'string', description: 'YYYY-MM-DD' }, serviceId: { type: 'string' } }, required: ['date'], additionalProperties: false },
-  appointment_book: { type: 'object', properties: { start: { type: 'string', description: 'ISO-8601 datetime' }, name: { type: 'string' }, phone: P, serviceId: { type: 'string' } }, required: ['start', 'name', 'phone'], additionalProperties: false },
+  appointment_book: { type: 'object', properties: { start: { type: 'string', description: 'ISO-8601 datetime, exactly as returned by appointment_availability' }, name: { type: 'string' }, phone: P, email: { type: 'string', description: 'Caller email, if given (used for the calendar invite)' }, notes: { type: 'string' }, serviceId: { type: 'string' } }, required: ['start', 'name', 'phone'], additionalProperties: false },
   lead_create: { type: 'object', properties: { name: { type: 'string' }, phone: P, email: { type: 'string' }, notes: { type: 'string' } }, required: ['name'], additionalProperties: false },
   ticket_create: { type: 'object', properties: { subject: { type: 'string' }, description: { type: 'string' }, priority: { type: 'string', enum: ['low', 'normal', 'high'] } }, required: ['subject', 'description'], additionalProperties: false },
 };
